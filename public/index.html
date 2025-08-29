@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buzzer</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+        }
+
+        #buzzer-button {
+            padding: 50px;
+            font-size: 2em;
+            cursor: pointer;
+            border: none;
+            border-radius: 15px;
+            background-color: #4CAF50;
+            color: white;
+            transition: background-color 0.3s;
+        }
+
+        #buzzer-button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        #status {
+            margin-top: 20px;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Team <span id="team-name"></span></h1>
+    <button id="buzzer-button">Buzz In</button>
+    <p id="status"></p>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const buzzerButton = document.getElementById('buzzer-button');
+        const statusMessage = document.getElementById('status');
+        const teamNameElement = document.getElementById('team-name');
+
+        // Set team name (you'll need to make this dynamic in a real scenario)
+        const teamName = prompt("Enter your team name (e.g., Team 1):");
+        if (teamName) {
+            teamNameElement.textContent = teamName;
+        } else {
+            alert("Team name is required!");
+            window.location.reload();
+        }
+
+        buzzerButton.addEventListener('click', () => {
+            socket.emit('buzz', teamName);
+            buzzerButton.disabled = true;
+            statusMessage.textContent = "Waiting for others...";
+        });
+
+        socket.on('newQuestion', () => {
+            buzzerButton.disabled = false;
+            statusMessage.textContent = "New question started. Get ready to buzz!";
+        });
+
+        socket.on('buzzerLocked', (data) => {
+            buzzerButton.disabled = true;
+            if (data.firstBuzzer === teamName) {
+                statusMessage.textContent = "You buzzed first! Answer the question.";
+            } else {
+                statusMessage.textContent = `${data.firstBuzzer} buzzed first.`;
+            }
+        });
+
+        socket.on('resetBuzzer', () => {
+            buzzerButton.disabled = false;
+            statusMessage.textContent = "";
+        });
+    </script>
+</body>
+
+</html>
